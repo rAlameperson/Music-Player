@@ -26,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.maxfour.music.views.QueueEndSpacing;
 import com.maxfour.music.views.QueueLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -265,6 +266,7 @@ public class FlatPlayerFragment extends AbsPlayerFragment implements PlayerAlbum
         layoutManager = new QueueLayoutManager(getActivity(), playingQueueAdapter);
 
         recyclerView.setLayoutManager(layoutManager);
+        recyclerView.addItemDecoration(new QueueEndSpacing(playingQueueAdapter));
         recyclerView.setAdapter(wrappedAdapter);
         recyclerView.setItemAnimator(animator);
 
