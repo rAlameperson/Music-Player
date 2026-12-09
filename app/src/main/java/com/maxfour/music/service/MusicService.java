@@ -1467,15 +1467,23 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
             return song.id >= 0 && elapsed >= 2_000L && elapsed < playThreshold();
         }
 
+        private boolean isPlaying = false;
+
         void notifySongChanged(Song song) {
             synchronized (this) {
                 stopWatch.reset();
                 this.song = song;
+                // reset() stops the watch. When the next song starts without a pause (gapless or
+                // repeat-one), keep timing, otherwise that song would never reach the threshold.
+                if (isPlaying) {
+                    stopWatch.start();
+                }
             }
         }
 
         void notifyPlayStateChanged(boolean isPlaying) {
             synchronized (this) {
+                this.isPlaying = isPlaying;
                 if (isPlaying) {
                     stopWatch.start();
                 } else {
