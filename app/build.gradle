@@ -52,7 +52,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            // Same key and app ID as the earlier debug builds, so this installs as an update and keeps play stats.
+            signingConfig signingConfigs.ciDebug
+            applicationIdSuffix '.debug'
         }
         debug {
             applicationIdSuffix '.debug'

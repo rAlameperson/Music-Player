@@ -18,17 +18,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
+          cache: gradle
 
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace --no-daemon
+          ./gradlew assembleRelease --stacktrace --no-daemon
 
       - name: Publish APK as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           cp "$APK" "MusicPlayerPlus-build-${{ github.run_number }}.apk"
           gh release create "build-${{ github.run_number }}" \
             "MusicPlayerPlus-build-${{ github.run_number }}.apk" \
