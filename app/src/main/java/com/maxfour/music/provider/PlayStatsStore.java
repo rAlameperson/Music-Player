@@ -7,6 +7,9 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import androidx.annotation.NonNull;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Lifetime play statistics per song: plays, skips and the time it was last played.
  * Unlike {@link SongPlayCountStore}, nothing here decays or expires.
@@ -22,6 +25,9 @@ public class PlayStatsStore extends SQLiteOpenHelper {
     public static final String LAST_PLAYED = "last_played";
 
     private static PlayStatsStore sInstance = null;
+
+    // song id -> plays, loaded once so song lists can show counts without a database read per row
+    private Map<Long, Long> playsCache = null;
 
     public static synchronized PlayStatsStore getInstance(@NonNull final Context context) {
         if (sInstance == null) {
@@ -70,6 +76,27 @@ public class PlayStatsStore extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
+        if (playsCache != null) {
+            Long old = playsCache.get(songId);
+            playsCache.put(songId, (old == null ? 0 : old) + 1);
+        }
+    }
+
+    /**
+     * Lifetime plays for one song, from the in-memory cache.
+     */
+    public synchronized long getPlays(final long songId) {
+        if (playsCache == null) {
+            playsCache = new HashMap<>();
+            try (Cursor c = getReadableDatabase().query(TABLE, new String[]{ID, PLAYS},
+                    PLAYS + " > 0", null, null, null, null)) {
+                while (c != null && c.moveToNext()) {
+                    playsCache.put(c.getLong(0), c.getLong(1));
+                }
+            }
+        }
+        Long plays = playsCache.get(songId);
+        return plays == null ? 0 : plays;
     }
 
     public synchronized void addSkip(final long songId) {
@@ -113,9 +140,11 @@ public class PlayStatsStore extends SQLiteOpenHelper {
 
     public synchronized void removeItem(final long songId) {
         getWritableDatabase().delete(TABLE, ID + " = ?", new String[]{String.valueOf(songId)});
+        if (playsCache != null) playsCache.remove(songId);
     }
 
     public synchronized void clear() {
         getWritableDatabase().delete(TABLE, null, null);
+        playsCache = null;
     }
 }

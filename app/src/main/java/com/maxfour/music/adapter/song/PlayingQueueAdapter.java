@@ -2,6 +2,7 @@ package com.maxfour.music.adapter.song;
 
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
@@ -47,6 +48,23 @@ public class PlayingQueueAdapter extends SongAdapter implements DraggableItemAda
         if (holder.getItemViewType() == HISTORY || holder.getItemViewType() == CURRENT) {
             setAlpha(holder, 0.5f);
         }
+        // Songs that already played stay in the queue (so "previous" works) but are not shown,
+        // so the list starts at the song that is playing.
+        setCollapsed(holder, holder.getItemViewType() == HISTORY);
+    }
+
+    private void setCollapsed(SongAdapter.ViewHolder holder, boolean collapsed) {
+        ViewGroup.LayoutParams params = holder.itemView.getLayoutParams();
+        if (params == null) return;
+        if (holder.itemView.getTag(R.id.queue_original_height) == null) {
+            holder.itemView.setTag(R.id.queue_original_height, params.height);
+        }
+        int height = collapsed ? 0 : (int) holder.itemView.getTag(R.id.queue_original_height);
+        if (params.height != height) {
+            params.height = height;
+            holder.itemView.setLayoutParams(params);
+        }
+        holder.itemView.setVisibility(collapsed ? View.INVISIBLE : View.VISIBLE);
     }
 
     @Override
@@ -100,7 +118,9 @@ public class PlayingQueueAdapter extends SongAdapter implements DraggableItemAda
 
     @Override
     public ItemDraggableRange onGetItemDraggableRange(ViewHolder holder, int position) {
-        return null;
+        // Hidden played songs can't be drop targets.
+        if (position < current || getItemCount() == 0) return null;
+        return new ItemDraggableRange(current, getItemCount() - 1);
     }
 
     @Override
