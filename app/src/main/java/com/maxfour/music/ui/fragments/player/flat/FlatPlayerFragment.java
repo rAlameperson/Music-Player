@@ -25,6 +25,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.maxfour.music.views.QueueLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.h6ah4i.android.widget.advrecyclerview.animator.GeneralItemAnimator;
@@ -260,7 +262,7 @@ public class FlatPlayerFragment extends AbsPlayerFragment implements PlayerAlbum
                 null);
         wrappedAdapter = recyclerViewDragDropManager.createWrappedAdapter(playingQueueAdapter);
 
-        layoutManager = new LinearLayoutManager(getActivity());
+        layoutManager = new QueueLayoutManager(getActivity(), playingQueueAdapter);
 
         recyclerView.setLayoutManager(layoutManager);
         recyclerView.setAdapter(wrappedAdapter);

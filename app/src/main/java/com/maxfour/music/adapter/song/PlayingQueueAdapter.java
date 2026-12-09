@@ -42,7 +42,8 @@ public class PlayingQueueAdapter extends SongAdapter implements DraggableItemAda
     public void onBindViewHolder(@NonNull SongAdapter.ViewHolder holder, int position) {
         super.onBindViewHolder(holder, position);
         if (holder.imageText != null) {
-            holder.imageText.setText(String.valueOf(position - current));
+            // Played songs get no number (they used to show as -1, -2, ...).
+            holder.imageText.setText(position < current ? "" : String.valueOf(position - current));
         }
         if (holder.getItemViewType() == HISTORY || holder.getItemViewType() == CURRENT) {
             setAlpha(holder, 0.5f);
@@ -70,7 +71,11 @@ public class PlayingQueueAdapter extends SongAdapter implements DraggableItemAda
         notifyDataSetChanged();
     }
 
-    public void setCurrent(int current) {
+    public int getCurrent() {
+        return current;
+    }
+
+        public void setCurrent(int current) {
         this.current = current;
         notifyDataSetChanged();
     }
