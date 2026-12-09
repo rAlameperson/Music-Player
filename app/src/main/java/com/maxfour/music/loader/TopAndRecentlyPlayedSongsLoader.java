@@ -25,6 +25,7 @@ import androidx.annotation.Nullable;
 
 import com.maxfour.music.model.Song;
 import com.maxfour.music.provider.HistoryStore;
+import com.maxfour.music.provider.PlayStatsStore;
 import com.maxfour.music.provider.SongPlayCountStore;
 
 import java.util.List;
@@ -40,6 +41,26 @@ public class TopAndRecentlyPlayedSongsLoader {
     @NonNull
     public static List<Song> getTopSongs(@NonNull Context context) {
         return SongLoader.getSongs(makeTopSongsCursorAndClearUpDatabase(context));
+    }
+
+    /**
+     * Songs ordered by lifetime play count. Missing songs are skipped but their stats are kept,
+     * so counts survive a temporarily unmounted SD card.
+     */
+    @NonNull
+    public static List<Song> getMostPlayedSongs(@NonNull Context context) {
+        Cursor ids = PlayStatsStore.getInstance(context).getMostPlayed(NUMBER_OF_TOP_SONGS);
+        if (ids == null) {
+            return new java.util.ArrayList<>();
+        }
+        try {
+            return SongLoader.getSongs(makeSortedCursor(context, ids,
+                    ids.getColumnIndex(PlayStatsStore.ID)));
+        } finally {
+            if (ids != null) {
+                ids.close();
+            }
+        }
     }
 
     @Nullable

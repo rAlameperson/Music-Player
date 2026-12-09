@@ -57,6 +57,7 @@ import com.maxfour.music.model.Playlist;
 import com.maxfour.music.model.Song;
 import com.maxfour.music.provider.HistoryStore;
 import com.maxfour.music.provider.MusicPlaybackQueueStore;
+import com.maxfour.music.provider.PlayStatsStore;
 import com.maxfour.music.provider.SongPlayCountStore;
 import com.maxfour.music.service.notification.PlayingNotification;
 import com.maxfour.music.service.notification.PlayingNotificationImpl;
@@ -1097,14 +1098,21 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
             case META_CHANGED:
                 updateNotification();
                 updateMediaSessionMetaData();
+                // Re-send the position too, otherwise the notification keeps counting from the old song's
+                // position after an automatic track change or a repeat-one loop.
+                updateMediaSessionPlaybackState();
                 savePosition();
                 savePositionInSong();
-                final Song currentSong = getCurrentSong();
-                HistoryStore.getInstance(this).addSongId(currentSong.id);
-                if (songPlayCountHelper.shouldBumpPlayCount()) {
-                    SongPlayCountStore.getInstance(this).bumpPlayCount(songPlayCountHelper.getSong().id);
+                // FAVORITE_STATE_CHANGED falls through to here; only count when the track really changed.
+                if (META_CHANGED.equals(what)) {
+                    final Song currentSong = getCurrentSong();
+                    HistoryStore.getInstance(this).addSongId(currentSong.id);
+                    if (songPlayCountHelper.shouldBumpPlayCount()) {
+                        SongPlayCountStore.getInstance(this).bumpPlayCount(songPlayCountHelper.getSong().id);
+                    }
+                    recordLifetimeStats();
+                    songPlayCountHelper.notifySongChanged(currentSong);
                 }
-                songPlayCountHelper.notifySongChanged(currentSong);
                 break;
             case QUEUE_CHANGED:
                 updateMediaSessionMetaData(); // because playing queue size might have changed
@@ -1116,6 +1124,32 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
                 }
                 break;
         }
+    }
+
+    /**
+     * Records a lifetime play or skip for the song that was playing until now.
+     * Play: listened for 30 seconds, or half the song if it is shorter.
+     * Skip: left after 2 seconds but before that point.
+     */
+    private void recordLifetimeStats() {
+        final long songId = songPlayCountHelper.getSong().id;
+        if (songId < 0) return;
+        if (songPlayCountHelper.shouldCountPlay()) {
+            PlayStatsStore.getInstance(this).addPlay(songId);
+        } else if (songPlayCountHelper.shouldCountSkip()) {
+            PlayStatsStore.getInstance(this).addSkip(songId);
+        }
+    }
+
+    /**
+     * Called when the queue ends without a track change, so the last song is still counted.
+     */
+    void recordEndOfQueue() {
+        if (songPlayCountHelper.shouldCountPlay()) {
+            PlayStatsStore.getInstance(this).addPlay(songPlayCountHelper.getSong().id);
+        }
+        // Restart the timer so the same listen is not counted twice.
+        songPlayCountHelper.notifySongChanged(songPlayCountHelper.getSong());
     }
 
     public int getAudioSessionId() {
@@ -1219,6 +1253,7 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
 
                 case SONG_WENT_TO_NEXT:
                     if (service.pendingQuit || service.getRepeatMode() == REPEAT_MODE_NONE && service.isLastSong()) {
+                        service.recordEndOfQueue();
                         service.pause();
                         service.seek(0);
                         if (service.pendingQuit) {
@@ -1237,6 +1272,7 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
                     // if there is a timer finished, don't continue
                     if (service.pendingQuit ||
                             service.getRepeatMode() == REPEAT_MODE_NONE && service.isLastSong()) {
+                        service.recordEndOfQueue();
                         service.notifyChange(PLAY_STATE_CHANGED);
                         service.seek(0);
                         if (service.pendingQuit) {
@@ -1416,6 +1452,19 @@ public class MusicService extends Service implements SharedPreferences.OnSharedP
 
         boolean shouldBumpPlayCount() {
             return song.duration * 0.5d < stopWatch.getElapsedTime();
+        }
+
+        private long playThreshold() {
+            return Math.max(1_000L, Math.min(30_000L, (long) (song.duration * 0.5d)));
+        }
+
+        boolean shouldCountPlay() {
+            return song.id >= 0 && stopWatch.getElapsedTime() >= playThreshold();
+        }
+
+        boolean shouldCountSkip() {
+            final long elapsed = stopWatch.getElapsedTime();
+            return song.id >= 0 && elapsed >= 2_000L && elapsed < playThreshold();
         }
 
         void notifySongChanged(Song song) {

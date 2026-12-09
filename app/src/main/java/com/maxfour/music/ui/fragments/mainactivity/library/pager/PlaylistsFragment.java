@@ -15,6 +15,7 @@ import com.maxfour.music.loader.PlaylistLoader;
 import com.maxfour.music.misc.WrappedAsyncTaskLoader;
 import com.maxfour.music.model.Playlist;
 import com.maxfour.music.model.smartplaylist.LastAddedPlaylist;
+import com.maxfour.music.model.smartplaylist.MostPlayedPlaylist;
 import com.maxfour.music.model.smartplaylist.MyTopSongsPlaylist;
 import com.maxfour.music.model.smartplaylist.RecentlyPlayedPlaylist;
 
@@ -80,6 +81,7 @@ public class PlaylistsFragment extends AbsLibraryPagerRecyclerViewFragment<Playl
             playlists.add(new LastAddedPlaylist(context));
             playlists.add(new RecentlyPlayedPlaylist(context));
             playlists.add(new MyTopSongsPlaylist(context));
+            playlists.add(new MostPlayedPlaylist(context));
 
             playlists.addAll(PlaylistLoader.getAllPlaylists(context));
 

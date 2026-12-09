@@ -16,6 +16,7 @@ import androidx.fragment.app.DialogFragment;
 import com.afollestad.materialdialogs.MaterialDialog;
 import com.maxfour.music.R;
 import com.maxfour.music.model.Song;
+import com.maxfour.music.provider.PlayStatsStore;
 import com.maxfour.music.util.MusicUtil;
 
 import org.jaudiotagger.audio.AudioFile;
@@ -28,6 +29,8 @@ import org.jaudiotagger.tag.TagException;
 
 import java.io.File;
 import java.io.IOException;
+import java.text.DateFormat;
+import java.util.Date;
 
 public class SongDetailDialog extends DialogFragment {
 
@@ -72,6 +75,9 @@ public class SongDetailDialog extends DialogFragment {
         final TextView songLength = dialogView.findViewById(R.id.song_length);
         final TextView bitRate = dialogView.findViewById(R.id.bitrate);
         final TextView samplingRate = dialogView.findViewById(R.id.sampling_rate);
+        final TextView playCount = dialogView.findViewById(R.id.play_count);
+        final TextView skipCount = dialogView.findViewById(R.id.skip_count);
+        final TextView lastPlayed = dialogView.findViewById(R.id.last_played);
 
         fileName.setText(makeTextWithTitle(context, R.string.label_file_name, "-"));
         filePath.setText(makeTextWithTitle(context, R.string.label_file_path, "-"));
@@ -80,6 +86,20 @@ public class SongDetailDialog extends DialogFragment {
         songLength.setText(makeTextWithTitle(context, R.string.label_song_length, "-"));
         bitRate.setText(makeTextWithTitle(context, R.string.label_bit_rate, "-"));
         samplingRate.setText(makeTextWithTitle(context, R.string.label_sampling_rate, "-"));
+
+        playCount.setText(makeTextWithTitle(context, R.string.label_play_count, "-"));
+        skipCount.setText(makeTextWithTitle(context, R.string.label_skip_count, "-"));
+        lastPlayed.setText(makeTextWithTitle(context, R.string.label_last_played, "-"));
+
+        if (song != null && song.id >= 0) {
+            final long[] stats = PlayStatsStore.getInstance(context).getStats(song.id);
+            playCount.setText(makeTextWithTitle(context, R.string.label_play_count, String.valueOf(stats[0])));
+            skipCount.setText(makeTextWithTitle(context, R.string.label_skip_count, String.valueOf(stats[1])));
+            final String lastPlayedText = stats[2] > 0
+                    ? DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(stats[2]))
+                    : context.getString(R.string.never);
+            lastPlayed.setText(makeTextWithTitle(context, R.string.label_last_played, lastPlayedText));
+        }
 
         if (song != null) {
             final File songFile = new File(song.data);
