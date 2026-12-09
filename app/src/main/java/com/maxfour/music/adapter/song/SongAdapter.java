@@ -27,7 +27,6 @@ import com.maxfour.music.helper.menu.SongMenuHelper;
 import com.maxfour.music.helper.menu.SongsMenuHelper;
 import com.maxfour.music.interfaces.CabHolder;
 import com.maxfour.music.model.Song;
-import com.maxfour.music.provider.PlayStatsStore;
 import com.maxfour.music.util.MusicUtil;
 import com.maxfour.music.util.NavigationUtil;
 import com.maxfour.music.util.PreferenceUtil;
@@ -110,7 +109,7 @@ public class SongAdapter extends AbsMultiSelectAdapter<SongAdapter.ViewHolder, S
             holder.title.setText(getSongTitle(song));
         }
         if (holder.text != null) {
-            holder.text.setText(appendPlayCount(getSongText(song), song));
+            holder.text.setText(getSongText(song));
         }
 
         loadAlbumCover(song, holder);
@@ -154,13 +153,6 @@ public class SongAdapter extends AbsMultiSelectAdapter<SongAdapter.ViewHolder, S
 
     protected String getSongTitle(Song song) {
         return song.title;
-    }
-
-    private String appendPlayCount(String text, Song song) {
-        final long plays = PlayStatsStore.getInstance(activity).getPlays(song.id);
-        if (plays <= 0) return text;
-        final String count = plays == 1 ? "1 play" : plays + " plays";
-        return (text == null || text.isEmpty()) ? count : text + "  •  " + count;
     }
 
     protected String getSongText(Song song) {
