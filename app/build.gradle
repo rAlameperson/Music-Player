@@ -92,7 +92,7 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.1.0'
     implementation 'com.google.android.material:material:1.2.1'
 
-    implementation 'com.afollestad:material-cab:0.1.12'
+    implementation 'com.github.afollestad:material-cab:0.1.12' // JCenter is gone; JitPack builds it from the GitHub tag
     implementation 'com.afollestad.material-dialogs:commons:0.9.6.0'
     implementation 'com.afollestad.material-dialogs:core:0.9.6.0'
     implementation 'com.github.kabouzeid:AndroidSlidingUpPanel:6'
