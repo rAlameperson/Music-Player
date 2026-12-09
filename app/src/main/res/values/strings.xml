@@ -166,7 +166,6 @@
     <string name="label_skip_count">Skip count</string>
     <string name="label_last_played">Last played</string>
     <string name="never">Never</string>
-    <string name="never">Never</string>
     <string name="new_playlist_title">New playlist</string>
     <string name="new_start_directory">%s is the new start directory</string>
     <string name="no_albums">No albums</string>
